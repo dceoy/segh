@@ -15,7 +15,7 @@ jobs:
       contents: read
       actions: read
       security-events: write
-    uses: dceoy/gha-for-devops/.github/workflows/github-actions-lint-and-scan.yml@c073f5aac73a01f514f576ad5e7837fdbee7e96e  # v2.3.6
+    uses: dceoy/gha-for-devops/.github/workflows/github-actions-lint-and-scan.yml@2aa5954c98a14b2db3a0bfd9e93807d4b7fdd4dd  # v2.3.7
     with:
       search-path: .github/workflows
       yamllint-search-path: .
@@ -27,14 +27,14 @@ jobs:
   markdown-lint:
     permissions:
       contents: read
-    uses: dceoy/gha-for-devops/.github/workflows/markdown-lint.yml@c073f5aac73a01f514f576ad5e7837fdbee7e96e  # v2.3.6
+    uses: dceoy/gha-for-devops/.github/workflows/markdown-lint.yml@2aa5954c98a14b2db3a0bfd9e93807d4b7fdd4dd  # v2.3.7
     with:
       search-path: .
       use-oxfmt: false
   shell-lint:
     permissions:
       contents: read
-    uses: dceoy/gha-for-devops/.github/workflows/shell-lint.yml@c073f5aac73a01f514f576ad5e7837fdbee7e96e  # v2.3.6
+    uses: dceoy/gha-for-devops/.github/workflows/shell-lint.yml@2aa5954c98a14b2db3a0bfd9e93807d4b7fdd4dd  # v2.3.7
     with:
       search-path: .
       file-names: |
@@ -58,7 +58,7 @@ jobs:
           lfs: false
           submodules: false
       - name: Install scanner tools
-        uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           auto_update: true
           working_directory: .
@@ -153,6 +153,6 @@ jobs:
       actions: read
       checks: read
       statuses: read
-    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@c073f5aac73a01f514f576ad5e7837fdbee7e96e  # v2.3.6
+    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@2aa5954c98a14b2db3a0bfd9e93807d4b7fdd4dd  # v2.3.7
     with:
       unconditional: true
