@@ -133,11 +133,11 @@ Scorecard remains visible in the scanner-results table as informational `pass`/`
 
 ## Validation
 
-Production helpers live in `scripts/`; test code lives separately in `tests/`.
+Workflow-only helpers (dashboard summary/publication and optional dep-scan) live in `scripts/`. The organization workflow reuses the standalone skill's preflight, Checkov runner, and Trivy directive validator from `skills/repository-security-audit/scripts/` instead of keeping copies. Test code lives separately in `tests/`.
 
 Pull-request CI runs:
 
-- a small Shell/yq credential-boundary validator for segh-specific invariants;
+- a yq snapshot of the segh-specific credential boundary (`tests/test-workflow-boundary.sh` against `tests/fixtures/workflow-boundary.json`);
 - shell tests for the target preflight boundary;
 - Node tests for summary normalization and issue publication, including Checkov findings versus scanner/parsing failures;
 - a non-Kubernetes Checkov framework coverage regression gate and a complementary Trivy misconfiguration coverage run;

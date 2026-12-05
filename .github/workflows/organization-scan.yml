@@ -523,7 +523,7 @@ jobs:
         id: preflight
         continue-on-error: ${{ inputs['validation-mode'] }}
         shell: bash
-        run: _trusted/scripts/preflight.sh _target 2>&1 | tee results/preflight.txt
+        run: _trusted/skills/repository-security-audit/scripts/preflight.sh _target 2>&1 | tee results/preflight.txt
       - name: Run OpenSSF Scorecard
         if: always() && steps.preflight.outcome == 'success'
         id: scorecard
@@ -663,7 +663,7 @@ jobs:
         if: always() && steps.preflight.outcome == 'success'
         id: checkov
         continue-on-error: ${{ inputs['validation-mode'] }}
-        run: _trusted/scripts/run-checkov.sh _target results
+        run: _trusted/skills/repository-security-audit/scripts/scanners/checkov.sh _target results
       - name: Run Trivy source scan
         if: always() && steps.preflight.outcome == 'success'
         id: trivy

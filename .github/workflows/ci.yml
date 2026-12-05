@@ -41,7 +41,6 @@ jobs:
         *.sh
         *.bash
         *.bats
-        :(exclude)scripts/validate-workflow-boundary.sh
   test:
     runs-on: ubuntu-24.04
     env:
@@ -63,9 +62,7 @@ jobs:
           auto_update: true
           working_directory: .
       - name: Validate workflow credential boundary
-        run: |
-          shellcheck --exclude=SC2016 scripts/validate-workflow-boundary.sh
-          bash scripts/validate-workflow-boundary.sh .
+        run: bash tests/test-workflow-boundary.sh
       - name: Test target preflight boundary
         run: bash tests/test-preflight.sh
       - name: Test Checkov runner fail-closed behavior
@@ -76,17 +73,13 @@ jobs:
         run: bash tests/test-repository-security-audit.sh
       - name: Test paid GitHub security feature classification
         run: bash tests/test-billing-exposure.sh
-      - name: Test standalone boundary helpers
-        run: |
-          bash tests/test-preflight.sh skills/repository-security-audit/scripts/preflight.sh
-          bash tests/test-run-checkov.sh skills/repository-security-audit/scripts/scanners/checkov.sh
       - name: Test dashboard normalization and publication
-        run: node --test tests/test-dashboard.js tests/test-checkov-summary.js
+        run: node --test tests/test-dashboard.js
       - name: Validate Checkov and Trivy IaC coverage
         run: |
           [[ -f tests/fixtures/iac/.checkov.yml ]]
           set +e
-          scripts/run-checkov.sh tests/fixtures/iac checkov-coverage
+          skills/repository-security-audit/scripts/scanners/checkov.sh tests/fixtures/iac checkov-coverage
           checkov_status=$?
           trivy filesystem --config /dev/null --ignorefile /dev/null --scanners misconfig --exit-code 1 --format json --output trivy-misconfiguration-coverage.json --skip-version-check --disable-telemetry tests/fixtures/iac 2> trivy-misconfiguration-coverage.log
           trivy_status=$?
@@ -136,6 +129,7 @@ jobs:
     uses: ./.github/workflows/organization-scan.yml
     with:
       validation-mode: true
+      use-dep-scan: true
       repository-limit: "50"
       max-parallel: "4"
   dependabot-auto-merge:

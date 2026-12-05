@@ -37,21 +37,13 @@ function readPlan(file) {
   return plan.include;
 }
 
-function summaryFiles(root) {
-  if (!fs.existsSync(root)) return [];
-  return fs.readdirSync(root, {withFileTypes: true}).flatMap((entry) => {
-    const candidate = path.join(root, entry.name);
-    if (entry.isDirectory()) return summaryFiles(candidate);
-    return entry.isFile() && entry.name === "summary.json" ? [candidate] : [];
-  });
-}
-
 function loadSummaries(root) {
   const summaries = new Map();
-  for (const file of summaryFiles(root)) {
+  const files = fs.existsSync(root) ? fs.readdirSync(root, {recursive: true}) : [];
+  for (const file of files.filter((name) => path.basename(name) === "summary.json")) {
     let summary;
     try {
-      summary = readJson(file);
+      summary = readJson(path.join(root, file));
     } catch {
       continue;
     }
@@ -245,4 +237,3 @@ async function publish(options) {
 }
 
 module.exports = publish;
-module.exports._internal = {loadSummaries, readPlan, render, repositoryId};

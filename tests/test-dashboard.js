@@ -170,6 +170,24 @@ test("summary keeps only current-state dashboard data", () => {
   }
 });
 
+test("actionlint JSONL evidence counts one finding per line", () => {
+  const dir = tempDir();
+  try {
+    scannerFixture(dir);
+    const finding = (line) => JSON.stringify({message: "bad", filepath: ".github/workflows/ci.yml", line, kind: "syntax-check"});
+    for (const [lines, count] of [[[finding(1)], 1], [[finding(1), finding(2)], 2]]) {
+      fs.writeFileSync(path.join(dir, "actionlint.jsonl"), `${lines.join("\n")}\n`);
+      const built = buildSummary({resultsDir: dir, env: successEnv({ACTIONLINT_OUTCOME: "failure"})});
+      assert.equal(built.overall_status, "findings");
+      assert.deepEqual(built.scanners.find((scanner) => scanner.name === "actionlint"), {
+        name: "actionlint", status: "findings", findings: count, category: "actions",
+      });
+    }
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
 test("combined Trivy evidence separates vulnerability, secret, and misconfiguration findings", () => {
   const dir = tempDir();
   try {
@@ -283,6 +301,43 @@ test("summary fails closed on incomplete or invalid scanner evidence", () => {
 
     writeJson(path.join(dir, "scorecard.json"), {checks: []});
     assert.equal(buildSummary({resultsDir: dir, env: successEnv()}).overall_status, "error");
+
+    for (const checks of [[{}], [{name: " ", score: 1}], [{Name: "Pinned-Dependencies", Score: "1"}], [null]]) {
+      writeJson(path.join(dir, "scorecard.json"), {checks});
+      const summary = buildSummary({resultsDir: dir, env: successEnv()});
+      assert.equal(summary.scanners.find((scanner) => scanner.name === "scorecard").status, "error");
+      assert.equal(summary.overall_status, "error");
+    }
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test("Checkov native summaries map to pass, findings, or fail-closed errors", () => {
+  const report = ({failed = 0, skipped = 0, parsingErrors = 0} = {}) =>
+    ({check_type: "terraform", summary: {passed: 0, failed, skipped, parsing_errors: parsingErrors}});
+  // [case, checkov.json, native exit status, step outcome, expected scanner row]
+  const cases = [
+    // Also what a malformed serverless.yml yields: a documented residual risk.
+    ["bare no-IaC summary", {summary: report().summary}, 0, "success", {status: "pass", findings: 0}],
+    ["literal empty report list", [], 0, "success", {status: "error", findings: 0}],
+    ["malformed evidence", null, 2, "failure", {status: "error", findings: 0}],
+    ["policy violations", [report({failed: 2}), report({failed: 1})], 1, "failure",
+      {status: "findings", findings: 3, category: "misconfiguration"}],
+    ["target inline skip suppression", [report({skipped: 2})], 0, "success", {status: "error", findings: 0}],
+    ["parsing errors", report({parsingErrors: 1}), 1, "failure", {status: "error", findings: 0}],
+    ["runtime failure", report(), 2, "failure", {status: "error", findings: 0}],
+  ];
+  const dir = tempDir();
+  try {
+    scannerFixture(dir);
+    for (const [name, evidence, status, outcome, expected] of cases) {
+      writeJson(path.join(dir, "checkov.json"), evidence);
+      fs.writeFileSync(path.join(dir, "checkov-status.txt"), `${status}\n`);
+      const summary = buildSummary({resultsDir: dir, env: successEnv({CHECKOV_OUTCOME: outcome})});
+      assert.deepEqual(summary.scanners.find((scanner) => scanner.name === "checkov"), {name: "checkov", ...expected}, name);
+      assert.equal(summary.overall_status, expected.status, name);
+    }
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }

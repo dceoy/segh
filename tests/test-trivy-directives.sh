@@ -20,6 +20,12 @@ cat > "$root/bin/trivy" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 touch "$SCANNER_MARKER"
+kinds=
+args=("$@")
+for ((i = 0; i < ${#args[@]} - 1; i++)); do
+  [[ "${args[i]}" == --scanners ]] && kinds=$(tr ',' '\n' <<< "${args[i + 1]}" | sort | paste -sd,)
+done
+[[ "$kinds" == misconfig,secret,vuln ]] || { printf 'unexpected Trivy scanners: %s\n' "$kinds" >&2; exit 99; }
 while (($#)); do
   if [[ "$1" == --output ]]; then
     printf '%s\n' '{"SchemaVersion":2,"Trivy":{},"Results":[]}' > "$2"

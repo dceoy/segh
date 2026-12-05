@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly preflight=${1:-scripts/preflight.sh}
+readonly preflight=${1:-skills/repository-security-audit/scripts/preflight.sh}
 root=$(mktemp -d)
 readonly root
 trap 'rm -rf "$root"' EXIT
