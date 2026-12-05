@@ -74,7 +74,7 @@ jobs:
       - name: Test paid GitHub security feature classification
         run: bash tests/test-billing-exposure.sh
       - name: Test dashboard normalization and publication
-        run: node --test tests/test-dashboard.js tests/test-checkov-summary.js
+        run: node --test tests/test-dashboard.js
       - name: Validate Checkov and Trivy IaC coverage
         run: |
           [[ -f tests/fixtures/iac/.checkov.yml ]]
@@ -129,6 +129,7 @@ jobs:
     uses: ./.github/workflows/organization-scan.yml
     with:
       validation-mode: true
+      use-dep-scan: true
       repository-limit: "50"
       max-parallel: "4"
   dependabot-auto-merge:

@@ -288,6 +288,36 @@ test("summary fails closed on incomplete or invalid scanner evidence", () => {
   }
 });
 
+test("Checkov native summaries map to pass, findings, or fail-closed errors", () => {
+  const report = ({failed = 0, skipped = 0, parsingErrors = 0} = {}) =>
+    ({check_type: "terraform", summary: {passed: 0, failed, skipped, parsing_errors: parsingErrors}});
+  // [case, checkov.json, native exit status, step outcome, expected scanner row]
+  const cases = [
+    // Also what a malformed serverless.yml yields: a documented residual risk.
+    ["bare no-IaC summary", {summary: report().summary}, 0, "success", {status: "pass", findings: 0}],
+    ["literal empty report list", [], 0, "success", {status: "error", findings: 0}],
+    ["malformed evidence", null, 2, "failure", {status: "error", findings: 0}],
+    ["policy violations", [report({failed: 2}), report({failed: 1})], 1, "failure",
+      {status: "findings", findings: 3, category: "misconfiguration"}],
+    ["target inline skip suppression", [report({skipped: 2})], 0, "success", {status: "error", findings: 0}],
+    ["parsing errors", report({parsingErrors: 1}), 1, "failure", {status: "error", findings: 0}],
+    ["runtime failure", report(), 2, "failure", {status: "error", findings: 0}],
+  ];
+  const dir = tempDir();
+  try {
+    scannerFixture(dir);
+    for (const [name, evidence, status, outcome, expected] of cases) {
+      writeJson(path.join(dir, "checkov.json"), evidence);
+      fs.writeFileSync(path.join(dir, "checkov-status.txt"), `${status}\n`);
+      const summary = buildSummary({resultsDir: dir, env: successEnv({CHECKOV_OUTCOME: outcome})});
+      assert.deepEqual(summary.scanners.find((scanner) => scanner.name === "checkov"), {name: "checkov", ...expected}, name);
+      assert.equal(summary.overall_status, expected.status, name);
+    }
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
 test("publisher keeps one issue across rename, close, and reopen", async () => {
   const root = tempDir();
   try {
