@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly runner=${1:-scripts/run-checkov.sh}
+readonly runner=${1:-skills/repository-security-audit/scripts/scanners/checkov.sh}
 root=$(mktemp -d)
 readonly root
 trap 'rm -rf "$root"' EXIT
@@ -25,7 +25,7 @@ assert_blocked_before_checkov() {
   rm -f -- "$root/checkov-invoked.marker"
   local results="$root/$name"
   if PATH="$sentinel_bin:$PATH" "$runner" "$fixture" "$results" > "$root/$name.log" 2>&1; then
-    echo "run-checkov.sh accepted a hostile fixture: $fixture" >&2
+    echo "the Checkov runner accepted a hostile fixture: $fixture" >&2
     cat "$root/$name.log" >&2
     exit 1
   fi
@@ -56,7 +56,7 @@ assert_blocked_before_checkov tests/fixtures/iac-terraform-hcl-escape-module ter
 # with no error at all.
 assert_blocked_before_checkov tests/fixtures/iac-serverless-node-modules serverless-node-modules
 
-# The CKV_IGNORED_DIRECTORIES sentinel run-checkov.sh sets is public (it
+# The CKV_IGNORED_DIRECTORIES sentinel the Checkov runner sets is public (it
 # lives in this repository), so a target path deliberately named after it
 # would otherwise silently prune evidence: an exact directory-name match
 # prunes every framework, and a substring match prunes the secrets
@@ -74,23 +74,11 @@ results="$root/valid-fixtures"
 jq -e '[if type == "array" then .[] else . end
   | select(.check_type == "secrets") | .summary.failed] | add // 0 | . > 0' \
   "$results/checkov-native.json" > /dev/null
-
-# Kubernetes-related frameworks remain excluded even when fixtures contain manifests.
-jq -e '[if type == "array" then .[] else . end
-  | select(.check_type == "argo_workflows" or .check_type == "helm" or
-           .check_type == "kubernetes" or .check_type == "kustomize")] | length == 0' \
-  "$results/checkov-native.json" > /dev/null
-
-# A tracked GitHub Actions workflow must be scanned too (Checkov's
-# github_actions runner is unaffected by CKV_IGNORE_HIDDEN_DIRECTORIES; this
-# only confirms the framework itself ran and produced check results).
-jq -e '[if type == "array" then .[] else . end
-  | select(.check_type == "github_actions")
-  | (.summary.failed // 0) + (.summary.passed // 0)] | add // 0 | . > 0' \
-  "$results/checkov-native.json" > /dev/null
+# Framework coverage and Kubernetes exclusion for this fixture are asserted by
+# the CI "Validate Checkov and Trivy IaC coverage" step.
 
 # A tracked resource under a dot-prefixed directory must still be scanned:
-# Checkov 3.3.9 ignores hidden directories by default, and run-checkov.sh
+# Checkov 3.3.9 ignores hidden directories by default, and the Checkov runner
 # must override that default rather than silently dropping the evidence.
 results="$root/hidden-fixture"
 "$runner" tests/fixtures/iac-hidden "$results" > "$root/hidden-fixture.log" 2>&1 || true
@@ -104,7 +92,7 @@ jq -e '[if type == "array" then .[] else . end
 # A tracked resource under node_modules must still be scanned: Checkov 3.3.9
 # unconditionally ignores directory basenames listed in CKV_IGNORED_DIRECTORIES
 # (default node_modules,.terraform,.serverless), independent of
-# CKV_IGNORE_HIDDEN_DIRECTORIES, and run-checkov.sh must override that
+# CKV_IGNORE_HIDDEN_DIRECTORIES, and the Checkov runner must override that
 # default too rather than silently dropping the evidence.
 results="$root/ignored-directories-fixture"
 "$runner" tests/fixtures/iac-ignored-directories "$results" > "$root/ignored-directories-fixture.log" 2>&1 || true
@@ -160,7 +148,7 @@ results="$root/serverless-leak-results"
 if ! timeout 20 "$runner" "$serverless_leak_dir" "$results" > "$root/serverless-leak.log" 2>&1; then
   runner_status=$?
   if ((runner_status == 124)); then
-    echo 'run-checkov.sh let Checkov block reading a serverless file() reference outside the scan root' >&2
+    echo 'the Checkov runner let Checkov block reading a serverless file() reference outside the scan root' >&2
     cat "$root/serverless-leak.log" >&2
     exit 1
   fi
@@ -177,7 +165,7 @@ STUB
 chmod +x "$stub_bin/checkov"
 results="$root/empty-stdout"
 if PATH="$stub_bin:$PATH" "$runner" tests/fixtures/iac "$results" > "$root/empty-stdout.log" 2>&1; then
-  echo 'run-checkov.sh accepted exit 0 with empty stdout as a clean scan' >&2
+  echo 'the Checkov runner accepted exit 0 with empty stdout as a clean scan' >&2
   cat "$root/empty-stdout.log" >&2
   exit 1
 fi
@@ -191,7 +179,7 @@ STUB
 chmod +x "$stub_bin/checkov"
 results="$root/literal-empty-array"
 if PATH="$stub_bin:$PATH" "$runner" tests/fixtures/iac "$results" > "$root/literal-empty-array.log" 2>&1; then
-  echo 'run-checkov.sh accepted a literal [] as a clean empty scan' >&2
+  echo 'the Checkov runner accepted a literal [] as a clean empty scan' >&2
   cat "$root/literal-empty-array.log" >&2
   exit 1
 fi
@@ -221,4 +209,4 @@ STUB
   fi
 done
 
-printf 'run-checkov.sh fail-closed tests passed\n'
+printf 'the Checkov runner fail-closed tests passed\n'

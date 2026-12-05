@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "workflow": {},
+    "plan": {},
+    "scan": {
+      "contents": "read",
+      "checks": "read",
+      "issues": "read",
+      "pull-requests": "read"
+    },
+    "publish-dashboard": {
+      "actions": "read",
+      "contents": "read",
+      "issues": "write"
+    }
+  },
+  "plan-token": {
+    "app-id": "${{ secrets.SEGH_ORG_SCAN_APP_ID }}",
+    "private-key": "${{ secrets.SEGH_ORG_SCAN_APP_PRIVATE_KEY }}",
+    "owner": "${{ github.repository_owner }}",
+    "permission-contents": "read",
+    "permission-metadata": "read"
+  },
+  "target-token": {
+    "app-id": "${{ secrets.SEGH_ORG_SCAN_APP_ID }}",
+    "private-key": "${{ secrets.SEGH_ORG_SCAN_APP_PRIVATE_KEY }}",
+    "owner": "${{ matrix.owner }}",
+    "repositories": "${{ matrix.name }}",
+    "permission-checks": "read",
+    "permission-contents": "read",
+    "permission-issues": "read",
+    "permission-metadata": "read",
+    "permission-pull-requests": "read"
+  },
+  "target-checkout": {
+    "repository": "${{ matrix.full_name }}",
+    "ref": "${{ matrix.commit_sha }}",
+    "token": "${{ inputs['validation-mode'] && github.token || steps.target-token.outputs.token }}",
+    "path": "_target",
+    "persist-credentials": false,
+    "fetch-depth": 1,
+    "lfs": false,
+    "submodules": false
+  },
+  "scorecard-token": "${{ inputs['validation-mode'] && github.token || steps.target-token.outputs.token }}",
+  "target-token-reference-count": 2,
+  "trusted-toolchain": "_trusted",
+  "publisher-private-guard": {
+    "name": "Require a private dashboard repository",
+    "env": {
+      "REPOSITORY_PRIVATE": "${{ github.event.repository.private }}"
+    },
+    "run": "if [[ \"$REPOSITORY_PRIVATE\" != true ]]; then\n  echo \"::error::Dashboard publication requires a private control repository.\"\n  exit 1\nfi\n"
+  },
+  "publisher-credential-references": [],
+  "issue-writers-with-scan-credentials": []
+}
