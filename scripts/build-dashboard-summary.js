@@ -54,8 +54,10 @@ const parseScorecard = (dir, outcome) => guarded("scorecard", outcome, () => {
 
 const parseJsonArray = (dir, outcome, name, file, category) => guarded(name, outcome, () => {
   const raw = read(dir, file).trim();
-  // actionlint prints nothing when it has no workflows to report on.
-  const findings = raw === "" && file.endsWith(".jsonl") ? [] : JSON.parse(raw);
+  // JSONL (actionlint): one JSON value per line; an empty file means no findings.
+  const findings = file.endsWith(".jsonl")
+    ? raw.split(/\r?\n/).filter((line) => line.trim() !== "").flatMap((line) => JSON.parse(line))
+    : JSON.parse(raw);
   if (!Array.isArray(findings)) return result(name, "error");
   if (findings.length) return result(name, "findings", findings.length, category);
   return result(name, outcome === "success" ? "pass" : "error");

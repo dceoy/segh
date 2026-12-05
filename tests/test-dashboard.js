@@ -170,6 +170,24 @@ test("summary keeps only current-state dashboard data", () => {
   }
 });
 
+test("actionlint JSONL evidence counts one finding per line", () => {
+  const dir = tempDir();
+  try {
+    scannerFixture(dir);
+    const finding = (line) => JSON.stringify({message: "bad", filepath: ".github/workflows/ci.yml", line, kind: "syntax-check"});
+    for (const [lines, count] of [[[finding(1)], 1], [[finding(1), finding(2)], 2]]) {
+      fs.writeFileSync(path.join(dir, "actionlint.jsonl"), `${lines.join("\n")}\n`);
+      const built = buildSummary({resultsDir: dir, env: successEnv({ACTIONLINT_OUTCOME: "failure"})});
+      assert.equal(built.overall_status, "findings");
+      assert.deepEqual(built.scanners.find((scanner) => scanner.name === "actionlint"), {
+        name: "actionlint", status: "findings", findings: count, category: "actions",
+      });
+    }
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
 test("combined Trivy evidence separates vulnerability, secret, and misconfiguration findings", () => {
   const dir = tempDir();
   try {
