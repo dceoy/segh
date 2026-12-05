@@ -44,7 +44,11 @@ function byExitStatus(name, outcome, status, findings, category) {
 // Scorecard is informational: valid native JSON is a pass, never a finding.
 const parseScorecard = (dir, outcome) => guarded("scorecard", outcome, () => {
   const checks = readJson(dir, "scorecard.json")?.checks;
-  const valid = outcome === "success" && Array.isArray(checks) && checks.length > 0;
+  const valid = outcome === "success" && Array.isArray(checks) && checks.length > 0 &&
+    checks.every((check) => {
+      const name = check?.name ?? check?.Name;
+      return typeof name === "string" && name.trim() !== "" && Number.isFinite(check.score ?? check.Score);
+    });
   return result("scorecard", valid ? "pass" : "error");
 });
 

@@ -283,6 +283,13 @@ test("summary fails closed on incomplete or invalid scanner evidence", () => {
 
     writeJson(path.join(dir, "scorecard.json"), {checks: []});
     assert.equal(buildSummary({resultsDir: dir, env: successEnv()}).overall_status, "error");
+
+    for (const checks of [[{}], [{name: " ", score: 1}], [{Name: "Pinned-Dependencies", Score: "1"}], [null]]) {
+      writeJson(path.join(dir, "scorecard.json"), {checks});
+      const summary = buildSummary({resultsDir: dir, env: successEnv()});
+      assert.equal(summary.scanners.find((scanner) => scanner.name === "scorecard").status, "error");
+      assert.equal(summary.overall_status, "error");
+    }
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
