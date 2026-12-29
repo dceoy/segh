@@ -31,6 +31,7 @@ url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/3849248
 version = "3.4.14"
 backend = "pypi:checkov"
 specifiers = ["latest"]
+uv = { path = ".mise/locks/checkov/3.4.14", digest = "sha256:3d9018230be152f3026c96c012aba7c0890b514e2bbd9bc75ab52c644abbb6c1" }
 
 [[tools.hcl2json]]
 version = "0.6.9"
